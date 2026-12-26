@@ -227,13 +227,13 @@ func LastIndexOf(slice []string, element string) int {
 	return -1
 }
 
-// Difference returns elements that are in the first slice but not in the second
+// Difference returns a new slice with elements that are in the first slice but not in the second
 func Difference(a, b []string) []string {
 	if len(a) == 0 {
 		return nil
 	}
 	if len(b) == 0 {
-		return a
+		return slices.Clone(a)
 	}
 
 	excluded := stringSet(b)

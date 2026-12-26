@@ -723,12 +723,12 @@ func TestDifference(t *testing.T) {
 		})
 	}
 
-	t.Run("empty second slice returns the first slice", func(t *testing.T) {
-		for _, b := range [][]string{nil, {}} {
+	t.Run("result has its own storage", func(t *testing.T) {
+		for _, b := range [][]string{nil, {}, {"c"}} {
 			a := []string{"a", "b"}
 			result := Difference(a, b)
 			result[0] = "changed"
-			assert.Equal(t, "changed", a[0])
+			assert.Equal(t, "a", a[0])
 		}
 	})
 }
