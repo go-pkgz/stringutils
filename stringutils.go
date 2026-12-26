@@ -5,17 +5,13 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 )
 
 // Contains string in slice
 func Contains(src string, inSlice []string) bool {
-	for _, a := range inSlice {
-		if a == src {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(inSlice, src)
 }
 
 // ContainsAnySubstring checks if string contains any of provided substring
@@ -34,18 +30,7 @@ func ContainsAnySubstring(s string, subStrings []string) bool {
 // DeDup remove duplicates from slice.
 // This function is stable - it preserves the order of first occurrences.
 func DeDup(keys []string) []string {
-	if len(keys) == 0 {
-		return nil
-	}
-	result := make([]string, 0, len(keys))
-	visited := make(map[string]struct{}, len(keys))
-	for _, k := range keys {
-		if _, found := visited[k]; !found {
-			visited[k] = struct{}{}
-			result = append(result, k)
-		}
-	}
-	return result
+	return Union(keys)
 }
 
 // DeDupBig remove duplicates from slice.
@@ -71,6 +56,15 @@ func SliceToString(s []any) []string {
 	return strSlice
 }
 
+// stringSet makes a set of values for O(1) lookups
+func stringSet(values []string) map[string]struct{} {
+	set := make(map[string]struct{}, len(values))
+	for _, s := range values {
+		set[s] = struct{}{}
+	}
+	return set
+}
+
 // HasCommonElement checks if any element of the second slice is in the first slice
 func HasCommonElement(a, b []string) bool {
 	if len(a) == 0 || len(b) == 0 {
@@ -80,10 +74,7 @@ func HasCommonElement(a, b []string) bool {
 	if len(a) > len(b) {
 		a, b = b, a
 	}
-	set := make(map[string]struct{}, len(a))
-	for _, x := range a {
-		set[x] = struct{}{}
-	}
+	set := stringSet(a)
 	for _, y := range b {
 		if _, ok := set[y]; ok {
 			return true
@@ -223,12 +214,7 @@ func Reverse(slice []string) []string {
 
 // IndexOf returns the index of the first occurrence of element in slice, or -1 if not found
 func IndexOf(slice []string, element string) int {
-	for i, s := range slice {
-		if s == element {
-			return i
-		}
-	}
-	return -1
+	return slices.Index(slice, element)
 }
 
 // LastIndexOf returns the index of the last occurrence of element in slice, or -1 if not found
@@ -250,33 +236,18 @@ func Difference(a, b []string) []string {
 		return a
 	}
 
-	// build set from b for O(1) lookups
-	bSet := make(map[string]struct{}, len(b))
-	for _, s := range b {
-		bSet[s] = struct{}{}
-	}
-
-	result := make([]string, 0, len(a))
-	for _, s := range a {
-		if _, found := bSet[s]; !found {
-			result = append(result, s)
-		}
-	}
-	if len(result) == 0 {
-		return nil
-	}
-	return result
+	excluded := stringSet(b)
+	return Filter(a, func(s string) bool {
+		_, found := excluded[s]
+		return !found
+	})
 }
 
 // Union combines multiple slices and removes duplicates, preserving order
-func Union(slices ...[]string) []string {
-	if len(slices) == 0 {
-		return nil
-	}
-
+func Union(lists ...[]string) []string {
 	// estimate capacity
 	totalLen := 0
-	for _, slice := range slices {
+	for _, slice := range lists {
 		totalLen += len(slice)
 	}
 	if totalLen == 0 {
@@ -286,7 +257,7 @@ func Union(slices ...[]string) []string {
 	seen := make(map[string]struct{}, totalLen)
 	result := make([]string, 0, totalLen)
 
-	for _, slice := range slices {
+	for _, slice := range lists {
 		for _, s := range slice {
 			if _, found := seen[s]; !found {
 				seen[s] = struct{}{}
@@ -295,9 +266,6 @@ func Union(slices ...[]string) []string {
 		}
 	}
 
-	if len(result) == 0 {
-		return nil
-	}
 	return result
 }
 
@@ -307,20 +275,12 @@ func Intersection(a, b []string) []string {
 		return nil
 	}
 
-	// build set from b for O(1) lookups
-	bSet := make(map[string]struct{}, len(b))
-	for _, s := range b {
-		bSet[s] = struct{}{}
-	}
-
+	remaining := stringSet(b)
 	result := make([]string, 0, len(a))
-	seen := make(map[string]struct{}, len(a))
 	for _, s := range a {
-		if _, inB := bSet[s]; inB {
-			if _, alreadyAdded := seen[s]; !alreadyAdded {
-				seen[s] = struct{}{}
-				result = append(result, s)
-			}
+		if _, ok := remaining[s]; ok {
+			result = append(result, s)
+			delete(remaining, s)
 		}
 	}
 
@@ -332,16 +292,7 @@ func Intersection(a, b []string) []string {
 
 // NormalizeWhitespace replaces multiple whitespace characters with single space and trims
 func NormalizeWhitespace(s string) string {
-	if s == "" {
-		return ""
-	}
-
-	// use Fields to split on any whitespace, then rejoin with single space
-	fields := strings.Fields(s)
-	if len(fields) == 0 {
-		return ""
-	}
-	return strings.Join(fields, " ")
+	return strings.Join(strings.Fields(s), " ")
 }
 
 // IsBlank returns true if string is empty or contains only whitespace
@@ -351,16 +302,10 @@ func IsBlank(s string) bool {
 
 // RemovePrefix removes the prefix from s if present, otherwise returns s unchanged
 func RemovePrefix(s, prefix string) string {
-	if strings.HasPrefix(s, prefix) {
-		return s[len(prefix):]
-	}
-	return s
+	return strings.TrimPrefix(s, prefix)
 }
 
 // RemoveSuffix removes the suffix from s if present, otherwise returns s unchanged
 func RemoveSuffix(s, suffix string) string {
-	if strings.HasSuffix(s, suffix) {
-		return s[:len(s)-len(suffix)]
-	}
-	return s
+	return strings.TrimSuffix(s, suffix)
 }
