@@ -119,6 +119,13 @@ func TestDeDup(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("result has its own storage", func(t *testing.T) {
+		keys := []string{"a", "b"}
+		result := DeDup(keys)
+		result[0] = "changed"
+		assert.Equal(t, "a", keys[0])
+	})
 }
 
 func TestDeDupBig(t *testing.T) {
@@ -709,6 +716,15 @@ func TestDifference(t *testing.T) {
 			assert.Equal(t, tt.want, result)
 		})
 	}
+
+	t.Run("empty second slice returns the first slice", func(t *testing.T) {
+		for _, b := range [][]string{nil, {}} {
+			a := []string{"a", "b"}
+			result := Difference(a, b)
+			result[0] = "changed"
+			assert.Equal(t, "changed", a[0])
+		}
+	})
 }
 
 func TestUnion(t *testing.T) {
