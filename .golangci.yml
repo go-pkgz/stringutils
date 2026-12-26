@@ -60,7 +60,7 @@ linters:
       - linters:
           - prealloc
         path: _test\.go$
-        text: Consider pre-allocating
+        text: Consider pre-?allocating
       - linters:
           - gosec
           - intrange
